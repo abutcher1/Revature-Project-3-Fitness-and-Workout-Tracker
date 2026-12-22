@@ -23,11 +23,11 @@ public class Goal {
     /**
      * Calculates the progress percentage of the goal based on the current and target values
      * @return The progress percentage of the goal as a double value with 2 decimal places
-     * @throws IllegalStateException If the target or current value is null or invalid (negative)
+     * @throws IllegalStateException If the target or current value is invalid (target <= 0 or current < 0))
      */
     public double getProgressPercentage() {
-        if (target == null || current == null || target <= 0 || current < 0) {
-            throw new IllegalStateException("Cannot calculate progress percentage because target or current value is not valid.");
+        if (target <= 0 || current < 0) {
+            throw new IllegalStateException("Cannot calculate progress percentage because target or current value is not valid ");
         }
         double result = Math.min((current / target) * 100, 100.0);
         return Math.floor(result * 100.0) / 100.0;
