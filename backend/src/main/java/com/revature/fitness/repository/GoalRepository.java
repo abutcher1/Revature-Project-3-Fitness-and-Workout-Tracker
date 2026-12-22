@@ -1,6 +1,7 @@
 package com.revature.fitness.repository;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import com.revature.fitness.model.Goal;
 import java.util.List;
 import java.util.Optional;
 
@@ -12,6 +13,6 @@ import java.util.Optional;
  * - Find a specific goal for a specific user
  */
 public interface GoalRepository extends JpaRepository<Goal, Integer> {
-    List<Goal> findByUserId(int userId);
-    Optional<Goal> findByUserIdAndId(int userId, int id);
+    // List<Goal> findByUserId(int userId);
+    // Optional<Goal> findByUserIdAndId(int userId, int id);
 }
