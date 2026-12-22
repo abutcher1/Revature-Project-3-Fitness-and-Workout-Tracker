@@ -13,8 +13,12 @@ public class Goal {
     @Column(nullable = false, length = 100)
     private String title;
 
+    @Column(nullable = false)
     private double current;
+    
+    @Column(nullable = false)
     private double target;
+
     private LocalDate targetDate;
 
     @Enumerated(EnumType.STRING)
