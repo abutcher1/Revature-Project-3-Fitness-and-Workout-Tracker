@@ -1,0 +1,53 @@
+package com.revature.fitness.model;
+
+import jakarta.persistence.*;
+import java.time.LocalDate;
+
+@Entity
+@Table(name = "goals")
+public class Goal {
+    @Id 
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private int id;
+
+    @Column(nullable = false, length = 100)
+    private String title;
+
+    private double current;
+    private double target;
+    private LocalDate targetDate;
+
+    @Enumerated(EnumType.STRING)
+    private GoalStatus status;
+
+    /**
+     * Calculates the progress percentage of the goal based on the current and target values
+     * @return The progress percentage of the goal as a double value with 2 decimal places
+     * @throws IllegalStateException If the target or current value is null or invalid (negative)
+     */
+    public double getProgressPercentage() {
+        if (target == null || current == null || target <= 0 || current < 0) {
+            throw new IllegalStateException("Cannot calculate progress percentage because target or current value is not valid.");
+        }
+        double result = Math.min((current / target) * 100, 100.0);
+        return Math.floor(result * 100.0) / 100.0;
+    }
+
+    // Getters and setters for the fields above
+    public int getId() { return id; }
+
+    public String getTitle() { return title; }
+    public void setTitle(String title) { this.title = title; }
+
+    public double getTarget() { return target; }
+    public void setTarget(double target) { this.target = target; }
+
+    public double getCurrent() { return current; }
+    public void setCurrent(double current) { this.current = current; }
+
+    public LocalDate getTargetDate() { return targetDate; }
+    public void setTargetDate(LocalDate targetDate) { this.targetDate = targetDate; }
+
+    public GoalStatus getStatus() { return status; }
+    public void setStatus(GoalStatus status) { this.status = status; }
+}
