@@ -18,7 +18,16 @@ public class Goal {
     private LocalDate targetDate;
 
     @Enumerated(EnumType.STRING)
-    private GoalStatus status;
+    @Column(nullable = false)
+    private GoalStatus status = GoalStatus.PENDING;
+
+    public Goal() {}
+
+    public Goal(String title, double target, LocalDate targetDate) {
+        this.title = title;
+        this.target = target;
+        this.targetDate = targetDate;
+    }
 
     /**
      * Calculates the progress percentage of the goal based on the current and target values
@@ -39,11 +48,11 @@ public class Goal {
     public String getTitle() { return title; }
     public void setTitle(String title) { this.title = title; }
 
-    public double getTarget() { return target; }
-    public void setTarget(double target) { this.target = target; }
-
     public double getCurrent() { return current; }
     public void setCurrent(double current) { this.current = current; }
+
+    public double getTarget() { return target; }
+    public void setTarget(double target) { this.target = target; }
 
     public LocalDate getTargetDate() { return targetDate; }
     public void setTargetDate(LocalDate targetDate) { this.targetDate = targetDate; }
