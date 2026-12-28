@@ -46,6 +46,26 @@ public class Goal {
         return Math.floor(result * 100.0) / 100.0;
     }
 
+    /**
+     * Refreshes the status of the goal based on the current and target values.
+     * If the goal is abandoned or on hold, the status remains unchanged.
+     * If the current value meets or exceeds the target, the status is set to COMPLETED.
+     * If the current value is greater than 0 but less than the target, the status is set to IN_PROGRESS.
+     * Otherwise, the status is set to PENDING.
+     */
+    public void refreshStatus() {
+        if (status == GoalStatus.ABANDONED || status == GoalStatus.ON_HOLD) {
+            return;
+        }
+        if (current >= target) {
+            status = GoalStatus.COMPLETED;
+        } else if (current > 0) {
+            status = GoalStatus.IN_PROGRESS;
+        } else {
+            status = GoalStatus.PENDING;
+        }
+    }
+
     // Getters and setters for the fields above
     public int getId() { return id; }
 
