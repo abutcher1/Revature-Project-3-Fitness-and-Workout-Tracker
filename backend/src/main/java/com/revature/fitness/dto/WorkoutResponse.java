@@ -1,5 +1,22 @@
 package com.revature.fitness.dto;
+import java.time.LocalDate;
 
-public class WorkoutResponse {
-    
+import com.revature.fitness.model.Workout;
+
+public record WorkoutResponse(
+    Long id,
+    String name,
+    String description,
+    Integer durationMinutes,
+    LocalDate workoutDate
+) {
+    public static WorkoutResponse fromWorkout(Workout workout) {
+        return new WorkoutResponse(
+            workout.getId(),
+            workout.getName(),
+            workout.getDescription(),
+            workout.getDurationMinutes(),
+            workout.getWorkoutDate()
+        );
+    }
 }
