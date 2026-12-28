@@ -60,6 +60,9 @@ public class WorkoutService {
         workout.setDescription(request.description());
         workout.setDurationMinutes(request.durationMinutes());
         workout.setWorkoutDate(request.workoutDate());
+        workout.setSets(request.sets());
+        workout.setReps(request.reps());
+        workout.setWeightLbs(request.weightLbs());
     }
 
     // TODO - implement user

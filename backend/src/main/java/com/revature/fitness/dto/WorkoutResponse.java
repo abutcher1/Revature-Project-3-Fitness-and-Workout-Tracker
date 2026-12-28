@@ -1,4 +1,5 @@
 package com.revature.fitness.dto;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 import com.revature.fitness.model.Workout;
@@ -8,7 +9,10 @@ public record WorkoutResponse(
     String name,
     String description,
     Integer durationMinutes,
-    LocalDate workoutDate
+    LocalDate workoutDate,
+    Integer sets,
+    Integer reps,
+    BigDecimal weightLbs
 ) {
     public static WorkoutResponse fromWorkout(Workout workout) {
         return new WorkoutResponse(
@@ -16,7 +20,10 @@ public record WorkoutResponse(
             workout.getName(),
             workout.getDescription(),
             workout.getDurationMinutes(),
-            workout.getWorkoutDate()
+            workout.getWorkoutDate(),
+            workout.getSets(),
+            workout.getReps(),
+            workout.getWeightLbs()
         );
     }
 }

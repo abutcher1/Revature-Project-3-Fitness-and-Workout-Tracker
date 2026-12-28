@@ -1,6 +1,8 @@
 package com.revature.fitness.dto;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -20,5 +22,15 @@ public record WorkoutRequest(
     Integer durationMinutes,
 
     @NotNull(message = "Date cannot be null")
-    LocalDate workoutDate
+    LocalDate workoutDate,
+
+    @Positive(message = "Sets must be positive")
+    Integer sets,
+
+    @Positive(message = "Reps must be positive")
+    Integer reps,
+
+    @Digits(integer = 4, fraction = 2, message = "Weight must have at most 4 integer digits and 2 fraction digits")
+    @Positive(message = "Weight must be positive")
+    BigDecimal weightLbs
 ) {}
