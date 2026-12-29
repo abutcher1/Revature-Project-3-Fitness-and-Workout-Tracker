@@ -12,7 +12,7 @@ import java.util.Optional;
  * - Find all goals for a specific user
  * - Find a specific goal for a specific user
  */
-public interface GoalRepository extends JpaRepository<Goal, Integer> {
+public interface GoalRepository extends JpaRepository<Goal, Long> {
     // List<Goal> findByUserId(int userId);
     // Optional<Goal> findByUserIdAndId(int userId, int id);
 }

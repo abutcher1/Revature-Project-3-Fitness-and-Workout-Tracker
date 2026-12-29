@@ -8,7 +8,7 @@ import java.time.LocalDate;
 public class Goal {
     @Id 
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private int id;
+    private Long id;
 
     @Column(nullable = false, length = 100)
     private String title;
@@ -67,7 +67,7 @@ public class Goal {
     }
 
     // Getters and setters for the fields above
-    public int getId() { return id; }
+    public Long getId() { return id; }
 
     public String getTitle() { return title; }
     public void setTitle(String title) { this.title = title; }

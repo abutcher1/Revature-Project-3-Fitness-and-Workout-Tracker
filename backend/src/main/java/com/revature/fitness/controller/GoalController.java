@@ -23,7 +23,7 @@ public class GoalController {
     }
 
     @GetMapping("/{id}")
-    public GoalResponse findById(@PathVariable int id) {
+    public GoalResponse findById(@PathVariable Long id) {
         return goalService.findById(id);
     }
 
@@ -34,13 +34,13 @@ public class GoalController {
     }
 
     @PutMapping("/{id}")
-    public GoalResponse update(@PathVariable int id, @Valid @RequestBody GoalRequest request) {
+    public GoalResponse update(@PathVariable Long id, @Valid @RequestBody GoalRequest request) {
         return goalService.update(id, request);
     }
     
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable int id) {
+    public void delete(@PathVariable Long id) {
         goalService.delete(id);
     }
 }

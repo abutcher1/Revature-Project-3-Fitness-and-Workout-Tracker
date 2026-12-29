@@ -10,7 +10,7 @@ import java.time.LocalDate;
  * target date, status, and progress percentage.
  */
 public record GoalResponse(
-        int id, String title, double current, double target,
+        Long id, String title, double current, double target,
         LocalDate targetDate, GoalStatus status, double progressPercentage
 ) {
     public static GoalResponse from(Goal goal) {

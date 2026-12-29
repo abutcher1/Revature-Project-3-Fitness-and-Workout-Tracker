@@ -37,7 +37,7 @@ public class GoalService {
      * @throws ResourceNotFoundException If no goal is found with the specified ID.
      */
     @Transactional(readOnly = true)
-    public GoalResponse findById(int id) {
+    public GoalResponse findById(Long id) {
         return GoalResponse.from(getGoal(id));
     }
 
@@ -47,7 +47,7 @@ public class GoalService {
      * @return The goal with the specified ID.
      * @throws ResourceNotFoundException If no goal is found with the specified ID.
      */
-    private Goal getGoal(int id) {
+    private Goal getGoal(Long id) {
         return goalRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Goal not found with id ", id));
     }
@@ -83,7 +83,7 @@ public class GoalService {
      * @param request The GoalRequest containing the new properties for the goal.
      * @return The updated goal as a GoalResponse.
      */
-    public GoalResponse update(int id, GoalRequest request) {
+    public GoalResponse update(Long id, GoalRequest request) {
         Goal goal = getGoal(id);
         apply(request, goal);
         return GoalResponse.from(goalRepository.save(goal));
@@ -94,7 +94,7 @@ public class GoalService {
      * @param id The ID of the goal to delete.
      * @throws ResourceNotFoundException If no goal is found with the specified ID.
      */
-    public void delete(int id) {
+    public void delete(Long id) {
         goalRepository.delete(getGoal(id));
     }
 }
