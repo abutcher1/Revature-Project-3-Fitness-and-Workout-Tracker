@@ -74,7 +74,7 @@ Annotate Spring Boot test classes with `@ActiveProfiles("test")` so they also us
 | `model`      | JPA entities                                                |
 | `dto`        | Request/response records (entities never leave the service) |
 | `exception`  | Custom exceptions plus a global handler (problem+json)      |
-| `config`     | CORS and other configuration                                |
+| `config`     | CORS, Spring Security and JWT configuration                 |
 
 Feature packages are empty for now; `exception` and `config` hold shared setup.
 
@@ -88,6 +88,38 @@ Feature packages are empty for now; `exception` and `config` hold shared setup.
 | `components/` | Shared UI (layout, nav, etc.)                        |
 | `router.tsx`  | Route definitions                                    |
 
+## Authentication
+
+Login uses JWT bearer tokens (Spring Security OAuth2 resource server, BCrypt-hashed passwords).
+Every endpoint except register, login and `/actuator/health` requires a token.
+
+| Method | Path                     | Auth | Success                     | Errors                         |
+|--------|--------------------------|------|-----------------------------|--------------------------------|
+| POST   | `/api/auth/register`     | no   | 201 `{token, expiresAt, user}` | 400 validation, 409 taken   |
+| POST   | `/api/auth/login`        | no   | 200 `{token, expiresAt, user}` | 400, 401 bad credentials    |
+| GET    | `/api/users/me`          | yes  | 200 user                    | 401                            |
+| PUT    | `/api/users/me`          | yes  | 200 user (`username`, `email`) | 400, 401, 409               |
+| PUT    | `/api/users/me/password` | yes  | 204 (`currentPassword`, `newPassword`) | 400, 401            |
+
+Logout is client-side: the frontend discards the token, and tokens expire after `JWT_EXPIRATION_MINUTES`.
+
+**Calling protected endpoints** (Postman, curl): log in, then send `Authorization: Bearer <token>`.
+
+**Ownership checks in feature services:** inject `CurrentUserService`.
+
+```java
+// Owner of a new record
+workout.setOwner(currentUserService.getCurrentUser());
+
+// Only the owner's records (404 for anyone else's)
+workoutRepository.findByIdAndOwnerId(id, currentUserService.getCurrentUserId())
+        .orElseThrow(() -> new ResourceNotFoundException("Workout", id));
+```
+
+Map the relationship from your entity with `@ManyToOne(optional = false) private User owner;`.
+Backend tests that call protected endpoints can use `.with(jwt().jwt(j -> j.subject("<userId>")))`
+from `spring-security-test`.
+
 ## Configuration
 
 | Variable                 | Where    | Default                 | Purpose                               |
@@ -96,4 +128,6 @@ Feature packages are empty for now; `exception` and `config` hold shared setup.
 | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | backend | dev: local defaults; prod: required | PostgreSQL connection |
 | `CORS_ALLOWED_ORIGINS`   | backend  | `http://localhost:5173` | Comma-separated allowed origins       |
 | `PORT`                   | backend  | `8080`                  | Server port                           |
+| `JWT_SECRET`             | backend  | dev/test: local default; prod: required | Token signing key, 32+ characters |
+| `JWT_EXPIRATION_MINUTES` | backend  | `60`                    | How long a login token stays valid    |
 | `VITE_API_BASE_URL`      | frontend | `/api`                  | API base URL for deployed builds      |
