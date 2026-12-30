@@ -9,6 +9,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
@@ -25,6 +26,7 @@ public class Workout {
     private Long id;
 
     @NotNull
+    @NotBlank
     @Size(max = 100)
     private String name;
 
@@ -32,6 +34,7 @@ public class Workout {
     private String description;
 
     @NotNull
+    @Positive
     private Integer durationMinutes;
 
     @NotNull
