@@ -10,3 +10,8 @@ spring:
       # Keeps data between restarts and adds new tables/columns as entities change.
       ddl-auto: update
     show-sql: true   # Logs generated SQL to the console; handy for debugging
+
+app:
+  jwt:
+    # Local-only default. Never use this value outside development and tests.
+    secret: ${JWT_SECRET:local-dev-only-jwt-secret-change-me-0123456789}

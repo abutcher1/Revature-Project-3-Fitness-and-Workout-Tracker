@@ -7,3 +7,8 @@ spring:
   jpa:
     hibernate:
       ddl-auto: create-drop
+
+app:
+  jwt:
+    # Local-only default. Never use this value outside development and tests.
+    secret: ${JWT_SECRET:local-dev-only-jwt-secret-change-me-0123456789}
