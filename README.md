@@ -82,7 +82,8 @@ Feature packages are empty for now; `exception` and `config` hold shared setup.
 
 | Folder        | Responsibility                                       |
 |---------------|------------------------------------------------------|
-| `api/`        | Shared axios client; add one module per resource     |
+| `api/`        | Shared axios client (adds the login token); one module per resource |
+| `auth/`       | Auth state: `AuthProvider`, `useAuth()`, token storage, form validation |
 | `types/`      | TypeScript types mirroring backend DTOs              |
 | `pages/`      | Route-level components                               |
 | `components/` | Shared UI (layout, nav, etc.)                        |
@@ -119,6 +120,13 @@ workoutRepository.findByIdAndOwnerId(id, currentUserService.getCurrentUserId())
 Map the relationship from your entity with `@ManyToOne(optional = false) private User owner;`.
 Backend tests that call protected endpoints can use `.with(jwt().jwt(j -> j.subject("<userId>")))`
 from `spring-security-test`.
+
+**Frontend auth for feature pages:**
+
+- Put pages that need a login under the `ProtectedRoute` entry in `router.tsx`; logged-out users are sent to `/login` and returned afterwards.
+- Read the user with `const { user } = useAuth()`.
+- Call the API through `apiClient`. It sends the token automatically, and a 401 logs the user out.
+- Show errors with `getErrorMessage(err)` / `getFieldErrors(err)` from `api/errors.ts`, and loading with `<Spinner />`.
 
 ## Configuration
 

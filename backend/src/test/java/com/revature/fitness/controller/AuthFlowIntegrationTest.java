@@ -63,6 +63,16 @@ class AuthFlowIntegrationTest {
     }
 
     @Test
+    void emailIsOptionalAndMayBeMissingForSeveralUsers() throws Exception {
+        for (String username : new String[] {"noemail1", "noemail2"}) {
+            mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"username\": \"%s\", \"password\": \"password123\"}".formatted(username)))
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.user.email").doesNotExist());
+        }
+    }
+
+    @Test
     void duplicateUsernameReturns409() throws Exception {
         register("dupuser", "dup1@example.com");
 

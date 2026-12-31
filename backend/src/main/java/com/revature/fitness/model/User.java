@@ -32,7 +32,8 @@ public class User {
     @Column(nullable = false, unique = true, length = 50)
     private String username;
 
-    @Column(nullable = false, unique = true)
+    /** Optional. Unique when present (PostgreSQL allows multiple NULLs in a unique column). */
+    @Column(unique = true)
     private String email;
 
     /** BCrypt hash; the raw password is never stored. */

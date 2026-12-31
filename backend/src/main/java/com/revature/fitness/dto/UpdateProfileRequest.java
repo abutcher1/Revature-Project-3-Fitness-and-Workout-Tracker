@@ -11,5 +11,6 @@ public record UpdateProfileRequest(
         @Pattern(regexp = "^[A-Za-z0-9_.-]+$", message = "may only contain letters, numbers, '.', '_' and '-'")
         String username,
 
-        @NotBlank @Email @Size(max = 255) String email) {
+        // Optional; blank is treated as no email.
+        @Email @Size(max = 255) String email) {
 }

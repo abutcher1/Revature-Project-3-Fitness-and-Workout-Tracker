@@ -31,11 +31,11 @@ public class AuthService {
     @Transactional
     public AuthResponse register(RegisterRequest request) {
         String username = request.username().trim();
-        String email = request.email().trim().toLowerCase();
+        String email = Emails.normalize(request.email());
         if (userRepository.existsByUsernameIgnoreCase(username)) {
             throw new DuplicateResourceException("Username is already taken");
         }
-        if (userRepository.existsByEmailIgnoreCase(email)) {
+        if (email != null && userRepository.existsByEmailIgnoreCase(email)) {
             throw new DuplicateResourceException("Email is already registered");
         }
 
