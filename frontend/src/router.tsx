@@ -19,9 +19,11 @@ export const router = createBrowserRouter([
       {
         // Pages that require a login go here.
         element: <ProtectedRoute />,
-        children: [{ path: 'profile', element: <ProfilePage /> }],
+        children: [
+          { path: 'profile', element: <ProfilePage /> },
+          { path: 'exercises', element: <ExerciseLogPage /> },
+        ],
       },
-      { path: 'exercises', element: <ExerciseLogPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

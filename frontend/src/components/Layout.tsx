@@ -22,6 +22,7 @@ export default function Layout() {
           </NavLink>
           {user ? (
             <>
+              <NavLink to="/exercises">Exercises</NavLink>
               <NavLink to="/profile">{user.username}</NavLink>
               <button type="button" className="link-button" onClick={handleLogout}>
                 Log out
@@ -31,7 +32,6 @@ export default function Layout() {
             // The login page links to registration.
             <NavLink to="/login">Log in</NavLink>
           )}
-          <NavLink to="/exercises">Exercises</NavLink>
         </nav>
       </header>
       <main className="app-main">
