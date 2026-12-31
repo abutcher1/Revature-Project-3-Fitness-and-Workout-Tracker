@@ -35,11 +35,11 @@ public class UserService {
     public UserResponse updateCurrentProfile(UpdateProfileRequest request) {
         User user = currentUserService.getCurrentUser();
         String username = request.username().trim();
-        String email = request.email().trim().toLowerCase();
+        String email = Emails.normalize(request.email());
         if (userRepository.existsByUsernameIgnoreCaseAndIdNot(username, user.getId())) {
             throw new DuplicateResourceException("Username is already taken");
         }
-        if (userRepository.existsByEmailIgnoreCaseAndIdNot(email, user.getId())) {
+        if (email != null && userRepository.existsByEmailIgnoreCaseAndIdNot(email, user.getId())) {
             throw new DuplicateResourceException("Email is already registered");
         }
         user.setUsername(username);

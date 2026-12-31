@@ -52,6 +52,19 @@ class AuthServiceTest {
     }
 
     @Test
+    void registerWithoutEmailStoresNullAndSkipsEmailCheck() {
+        when(passwordEncoder.encode("secret123")).thenReturn("hashed");
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        authService.register(new RegisterRequest("alice", "  ", "secret123"));
+
+        ArgumentCaptor<User> saved = ArgumentCaptor.forClass(User.class);
+        verify(userRepository).save(saved.capture());
+        assertThat(saved.getValue().getEmail()).isNull();
+        verify(userRepository, never()).existsByEmailIgnoreCase(any());
+    }
+
+    @Test
     void registerRejectsTakenUsername() {
         when(userRepository.existsByUsernameIgnoreCase("alice")).thenReturn(true);
 
