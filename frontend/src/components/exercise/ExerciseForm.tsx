@@ -1,8 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
+import { formatWorkoutLabel } from '../../types/exerciseLog.ts'
 import type {
   ExerciseLog,
-  ExerciseLogInput,
+  ExerciseLogFormSubmit,
   WorkoutOption,
 } from '../../types/exerciseLog.ts'
 
@@ -12,9 +13,11 @@ interface ExerciseFormProps {
   workouts: WorkoutOption[]
   defaultWorkoutId: number
   saving: boolean
-  /** Server/service error from the last submit attempt. */
+  /** General error from the last submit attempt (not tied to one field). */
   submitError: string | null
-  onSubmit: (input: ExerciseLogInput) => Promise<void>
+  /** Field-level messages from the backend's ProblemDetail `errors` map. */
+  serverErrors?: Record<string, string>
+  onSubmit: (input: ExerciseLogFormSubmit) => Promise<void>
   onCancel: () => void
 }
 
@@ -23,20 +26,24 @@ interface FormValues {
   exerciseName: string
   sets: string
   reps: string
-  weight: string
+  weightLbs: string
   notes: string
 }
 
 type FieldName = keyof FormValues
 type FormErrors = Partial<Record<FieldName, string>>
 
+const NAME_MAX = 100
 const NOTES_MAX = 300
+const WEIGHT_MAX = 9999.99
 
 function validate(values: FormValues): FormErrors {
   const errors: FormErrors = {}
 
   if (!values.exerciseName.trim()) {
     errors.exerciseName = 'Exercise name is required.'
+  } else if (values.exerciseName.trim().length > NAME_MAX) {
+    errors.exerciseName = `Exercise name must be ${NAME_MAX} characters or fewer.`
   }
 
   const sets = Number(values.sets)
@@ -53,11 +60,16 @@ function validate(values: FormValues): FormErrors {
     errors.reps = 'Reps must be a whole number greater than 0.'
   }
 
-  const weight = Number(values.weight)
-  if (values.weight.trim() === '' || !Number.isFinite(weight)) {
-    errors.weight = 'Enter a weight (use 0 for bodyweight).'
+  const weight = Number(values.weightLbs)
+  const decimals = values.weightLbs.split('.')[1]?.length ?? 0
+  if (values.weightLbs.trim() === '' || !Number.isFinite(weight)) {
+    errors.weightLbs = 'Enter a weight (use 0 for bodyweight).'
   } else if (weight < 0) {
-    errors.weight = 'Weight cannot be negative.'
+    errors.weightLbs = 'Weight cannot be negative.'
+  } else if (decimals > 2) {
+    errors.weightLbs = 'Weight can have at most 2 decimal places.'
+  } else if (weight > WEIGHT_MAX) {
+    errors.weightLbs = 'Weight must be 9,999.99 or less.'
   }
 
   if (values.notes.length > NOTES_MAX) {
@@ -73,6 +85,7 @@ export default function ExerciseForm({
   defaultWorkoutId,
   saving,
   submitError,
+  serverErrors,
   onSubmit,
   onCancel,
 }: ExerciseFormProps) {
@@ -84,25 +97,31 @@ export default function ExerciseForm({
     exerciseName: exercise?.exerciseName ?? '',
     sets: exercise ? String(exercise.sets) : '',
     reps: exercise ? String(exercise.reps) : '',
-    weight: exercise ? String(exercise.weight) : '',
+    weightLbs: exercise ? String(exercise.weightLbs) : '',
     notes: exercise?.notes ?? '',
   })
   const [touched, setTouched] = useState<Partial<Record<FieldName, boolean>>>({})
   const [submitted, setSubmitted] = useState(false)
+  // Fields edited since the last submit: their old server message no longer applies.
+  const [edited, setEdited] = useState<Partial<Record<FieldName, boolean>>>({})
 
   useEffect(() => {
     nameRef.current?.focus()
   }, [])
 
   const errors = validate(values)
+  const serverErrorFor = (field: FieldName) =>
+    edited[field] ? undefined : serverErrors?.[field]
   const errorFor = (field: FieldName) =>
-    submitted || touched[field] ? errors[field] : undefined
+    (submitted || touched[field] ? errors[field] : undefined) ?? serverErrorFor(field)
 
   const fieldId = (field: FieldName) => `${uid}-${field}`
   const errorId = (field: FieldName) => `${uid}-${field}-error`
 
-  const update = (field: FieldName, value: string) =>
+  const update = (field: FieldName, value: string) => {
     setValues((prev) => ({ ...prev, [field]: value }))
+    setEdited((prev) => ({ ...prev, [field]: true }))
+  }
   const blur = (field: FieldName) => () =>
     setTouched((prev) => ({ ...prev, [field]: true }))
 
@@ -129,12 +148,13 @@ export default function ExerciseForm({
       document.getElementById(fieldId(first))?.focus()
       return
     }
+    setEdited({})
     await onSubmit({
       workoutId: Number(values.workoutId),
       exerciseName: values.exerciseName.trim(),
       sets: Number(values.sets),
       reps: Number(values.reps),
-      weight: Number(values.weight),
+      weightLbs: Number(values.weightLbs),
       notes: values.notes.trim(),
     })
   }
@@ -160,10 +180,11 @@ export default function ExerciseForm({
         >
           {workouts.map((w) => (
             <option key={w.id} value={w.id}>
-              {w.name}
+              {formatWorkoutLabel(w)}
             </option>
           ))}
         </select>
+        {renderError('workoutId')}
       </div>
 
       <div className="exercise-form__field">
@@ -176,7 +197,7 @@ export default function ExerciseForm({
           placeholder="e.g. Barbell Bench Press"
           onChange={(e) => update('exerciseName', e.target.value)}
           disabled={saving}
-          maxLength={80}
+          maxLength={NAME_MAX}
         />
         {renderError('exerciseName')}
       </div>
@@ -211,18 +232,19 @@ export default function ExerciseForm({
           {renderError('reps')}
         </div>
         <div className="exercise-form__field">
-          <label htmlFor={fieldId('weight')}>Weight (lb)</label>
+          <label htmlFor={fieldId('weightLbs')}>Weight (lb)</label>
           <input
-            {...inputProps('weight')}
+            {...inputProps('weightLbs')}
             type="number"
             inputMode="decimal"
             min={0}
-            step="any"
-            value={values.weight}
-            onChange={(e) => update('weight', e.target.value)}
+            max={WEIGHT_MAX}
+            step="0.01"
+            value={values.weightLbs}
+            onChange={(e) => update('weightLbs', e.target.value)}
             disabled={saving}
           />
-          {renderError('weight')}
+          {renderError('weightLbs')}
         </div>
       </div>
 

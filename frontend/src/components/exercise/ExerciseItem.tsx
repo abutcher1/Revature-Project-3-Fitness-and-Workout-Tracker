@@ -9,6 +9,9 @@ interface ExerciseItemProps {
   onDelete: (exercise: ExerciseLog) => void
 }
 
+/** Thousands separators, and up to 2 decimals (e.g. 135.25) without trailing zeros. */
+const formatNumber = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 2 })
+
 export default function ExerciseItem({
   exercise,
   busy,
@@ -16,8 +19,8 @@ export default function ExerciseItem({
   onDelete,
 }: ExerciseItemProps) {
   const [confirmingDelete, setConfirmingDelete] = useState(false)
-  const { exerciseName, workoutName, sets, reps, weight, notes } = exercise
-  const volume = sets * reps * weight
+  const { exerciseName, workoutName, sets, reps, weightLbs, notes } = exercise
+  const volume = sets * reps * weightLbs
 
   return (
     <article className="exercise-card" aria-busy={busy || undefined}>
@@ -29,9 +32,9 @@ export default function ExerciseItem({
       <p className="exercise-card__stats">
         <strong>{sets}</strong> sets × <strong>{reps}</strong> reps
         {' · '}
-        {weight > 0 ? (
+        {weightLbs > 0 ? (
           <>
-            <strong>{weight.toLocaleString()}</strong> lb
+            <strong>{formatNumber(weightLbs)}</strong> lb
           </>
         ) : (
           'Bodyweight'
@@ -40,7 +43,7 @@ export default function ExerciseItem({
 
       {volume > 0 && (
         <p className="exercise-card__volume">
-          Volume: {volume.toLocaleString()} lb
+          Volume: {formatNumber(volume)} lb
         </p>
       )}
 

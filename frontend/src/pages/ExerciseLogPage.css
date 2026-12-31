@@ -32,6 +32,16 @@
   color: var(--muted);
 }
 
+.exercise-page__mode {
+  display: inline-block;
+  margin: 0.5rem 0 0;
+  padding: 0.125rem 0.625rem;
+  font-size: 0.75rem;
+  color: var(--muted);
+  border: 1px dashed var(--border);
+  border-radius: 999px;
+}
+
 .exercise-page__filter-note {
   margin: -0.5rem 0 0;
   font-size: 0.8125rem;

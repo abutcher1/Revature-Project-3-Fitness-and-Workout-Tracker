@@ -1,14 +1,21 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
-  WORKOUT_OPTIONS,
+  USE_MOCK,
+  ExerciseLogApiError,
   createExerciseLog,
   deleteExerciseLog,
   getExerciseLogs,
+  getWorkouts,
   updateExerciseLog,
 } from '../api/exerciseLogService.ts'
 import ExerciseForm from '../components/exercise/ExerciseForm.tsx'
 import ExerciseItem from '../components/exercise/ExerciseItem.tsx'
-import type { ExerciseLog, ExerciseLogInput } from '../types/exerciseLog.ts'
+import { formatWorkoutLabel } from '../types/exerciseLog.ts'
+import type {
+  ExerciseLog,
+  ExerciseLogFormSubmit,
+  WorkoutOption,
+} from '../types/exerciseLog.ts'
 import './ExerciseLogPage.css'
 
 type Mode =
@@ -24,14 +31,18 @@ interface Notice {
 const errorMessage = (err: unknown, fallback: string) =>
   err instanceof Error ? err.message : fallback
 
+const formatNumber = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 2 })
+
 export default function ExerciseLogPage() {
   const [logs, setLogs] = useState<ExerciseLog[]>([])
+  const [workouts, setWorkouts] = useState<WorkoutOption[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
 
   const [mode, setMode] = useState<Mode>({ kind: 'idle' })
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [deletingId, setDeletingId] = useState<number | null>(null)
   const [notice, setNotice] = useState<Notice | null>(null)
 
@@ -39,9 +50,14 @@ export default function ExerciseLogPage() {
   const [workoutFilter, setWorkoutFilter] = useState<'all' | number>('all')
 
   // `loading` starts true, so the first fetch needn't set it; retries do.
-  const loadLogs = useCallback(async () => {
+  const loadData = useCallback(async () => {
     try {
-      setLogs(await getExerciseLogs())
+      const [loadedLogs, loadedWorkouts] = await Promise.all([
+        getExerciseLogs(),
+        getWorkouts(),
+      ])
+      setLogs(loadedLogs)
+      setWorkouts(loadedWorkouts)
     } catch (err) {
       setLoadError(errorMessage(err, 'Could not load your exercises.'))
     } finally {
@@ -50,8 +66,8 @@ export default function ExerciseLogPage() {
   }, [])
 
   useEffect(() => {
-    void loadLogs()
-  }, [loadLogs])
+    void loadData()
+  }, [loadData])
 
   // Auto-dismiss success notices; errors stay until dismissed.
   useEffect(() => {
@@ -73,46 +89,62 @@ export default function ExerciseLogPage() {
     () => ({
       exercises: filtered.length,
       sets: filtered.reduce((sum, l) => sum + l.sets, 0),
-      volume: filtered.reduce((sum, l) => sum + l.sets * l.reps * l.weight, 0),
+      // Round to cents-of-a-pound to hide floating point noise (e.g. 1234.5000000001).
+      volume:
+        Math.round(
+          filtered.reduce((sum, l) => sum + l.sets * l.reps * l.weightLbs, 0) * 100,
+        ) / 100,
     }),
     [filtered],
   )
 
   const isFiltered = search.trim() !== '' || workoutFilter !== 'all'
+  const noWorkouts = !loading && !loadError && workouts.length === 0
   const editing =
     mode.kind === 'edit' ? logs.find((l) => l.id === mode.id) : undefined
 
+  const clearFormErrors = () => {
+    setFormError(null)
+    setFieldErrors({})
+  }
+
   const closeForm = () => {
     setMode({ kind: 'idle' })
-    setFormError(null)
+    clearFormErrors()
   }
 
   const openCreate = () => {
-    setFormError(null)
+    clearFormErrors()
     setMode({ kind: 'create' })
   }
 
   const openEdit = (exercise: ExerciseLog) => {
-    setFormError(null)
+    clearFormErrors()
     setMode({ kind: 'edit', id: exercise.id })
   }
 
-  const handleSubmit = async (input: ExerciseLogInput) => {
+  const handleSubmit = async (input: ExerciseLogFormSubmit) => {
     setSaving(true)
-    setFormError(null)
+    clearFormErrors()
     try {
       if (mode.kind === 'edit') {
         const updated = await updateExerciseLog(mode.id, input)
         setLogs((prev) => prev.map((l) => (l.id === updated.id ? updated : l)))
         setNotice({ type: 'success', text: `Updated “${updated.exerciseName}”.` })
       } else {
-        const created = await createExerciseLog(input)
+        const created = await createExerciseLog(input.workoutId, input)
         setLogs((prev) => [...prev, created])
         setNotice({ type: 'success', text: `Added “${created.exerciseName}”.` })
       }
       closeForm()
     } catch (err) {
-      setFormError(errorMessage(err, 'Could not save the exercise. Please try again.'))
+      if (err instanceof ExerciseLogApiError && Object.keys(err.fieldErrors).length > 0) {
+        // Backend validation failed: show each message next to its field.
+        setFieldErrors(err.fieldErrors)
+        setFormError('Please fix the highlighted fields.')
+      } else {
+        setFormError(errorMessage(err, 'Could not save the exercise. Please try again.'))
+      }
     } finally {
       setSaving(false)
     }
@@ -137,7 +169,7 @@ export default function ExerciseLogPage() {
   const retryLoad = () => {
     setLoading(true)
     setLoadError(null)
-    void loadLogs()
+    void loadData()
   }
 
   const clearFilters = () => {
@@ -146,7 +178,7 @@ export default function ExerciseLogPage() {
   }
 
   const defaultWorkoutId =
-    workoutFilter === 'all' ? WORKOUT_OPTIONS[0].id : workoutFilter
+    workoutFilter === 'all' ? (workouts[0]?.id ?? 0) : workoutFilter
 
   return (
     <section className="exercise-page">
@@ -156,12 +188,17 @@ export default function ExerciseLogPage() {
           <p className="exercise-page__subtitle">
             Track sets, reps and weight for every workout.
           </p>
+          {USE_MOCK && (
+            <p className="exercise-page__mode">
+              Demo mode: sample data stored in this browser only.
+            </p>
+          )}
         </div>
         <button
           type="button"
           className="exercise-btn exercise-btn--primary"
           onClick={openCreate}
-          disabled={loading || mode.kind === 'create'}
+          disabled={loading || !!loadError || noWorkouts || mode.kind === 'create'}
         >
           + Add exercise
         </button>
@@ -198,7 +235,7 @@ export default function ExerciseLogPage() {
         <div className="exercise-summary__item">
           <dt>Total volume</dt>
           <dd>
-            {summary.volume.toLocaleString()} <small>lb</small>
+            {formatNumber(summary.volume)} <small>lb</small>
           </dd>
         </div>
       </dl>
@@ -229,9 +266,9 @@ export default function ExerciseLogPage() {
             }
           >
             <option value="all">All workouts</option>
-            {WORKOUT_OPTIONS.map((w) => (
+            {workouts.map((w) => (
               <option key={w.id} value={w.id}>
-                {w.name}
+                {formatWorkoutLabel(w)}
               </option>
             ))}
           </select>
@@ -240,10 +277,11 @@ export default function ExerciseLogPage() {
 
       {mode.kind === 'create' && (
         <ExerciseForm
-          workouts={WORKOUT_OPTIONS}
+          workouts={workouts}
           defaultWorkoutId={defaultWorkoutId}
           saving={saving}
           submitError={formError}
+          serverErrors={fieldErrors}
           onSubmit={handleSubmit}
           onCancel={closeForm}
         />
@@ -260,6 +298,11 @@ export default function ExerciseLogPage() {
           <button type="button" className="exercise-btn" onClick={retryLoad}>
             Try again
           </button>
+        </div>
+      ) : noWorkouts ? (
+        <div className="exercise-state">
+          <p>You don’t have any workouts yet.</p>
+          <p>Create a workout first, then come back to log exercises under it.</p>
         </div>
       ) : filtered.length === 0 ? (
         <div className="exercise-state">
@@ -290,10 +333,11 @@ export default function ExerciseLogPage() {
               {editing?.id === exercise.id ? (
                 <ExerciseForm
                   exercise={exercise}
-                  workouts={WORKOUT_OPTIONS}
+                  workouts={workouts}
                   defaultWorkoutId={exercise.workoutId}
                   saving={saving}
                   submitError={formError}
+                  serverErrors={fieldErrors}
                   onSubmit={handleSubmit}
                   onCancel={closeForm}
                 />
