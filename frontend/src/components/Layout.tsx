@@ -31,6 +31,7 @@ export default function Layout() {
             // The login page links to registration.
             <NavLink to="/login">Log in</NavLink>
           )}
+          <NavLink to="/exercises">Exercises</NavLink>
         </nav>
       </header>
       <main className="app-main">

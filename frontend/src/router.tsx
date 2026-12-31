@@ -3,6 +3,7 @@ import Layout from './components/Layout.tsx'
 import ProtectedRoute from './components/ProtectedRoute.tsx'
 import HomePage from './pages/HomePage.tsx'
 import LoginPage from './pages/LoginPage.tsx'
+import ExerciseLogPage from './pages/ExerciseLogPage.tsx'
 import NotFoundPage from './pages/NotFoundPage.tsx'
 import ProfilePage from './pages/ProfilePage.tsx'
 import RegisterPage from './pages/RegisterPage.tsx'
@@ -20,6 +21,7 @@ export const router = createBrowserRouter([
         element: <ProtectedRoute />,
         children: [{ path: 'profile', element: <ProfilePage /> }],
       },
+      { path: 'exercises', element: <ExerciseLogPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },
