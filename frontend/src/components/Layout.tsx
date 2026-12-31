@@ -11,6 +11,7 @@ export default function Layout() {
           <NavLink to="/" end>
             Home
           </NavLink>
+          <NavLink to="/exercises">Exercises</NavLink>
         </nav>
       </header>
       <main className="app-main">
