@@ -12,6 +12,7 @@ Full-stack app: **React + TypeScript (Vite)** frontend and **Spring Boot 4 (Java
 
 - Java 21+
 - Node.js 20+ and npm
+- PostgreSQL 15+ running locally, with a database created once: `CREATE DATABASE fitness_tracker;`
 
 Maven isn't required to be installed; use the bundled wrapper (`mvnw`).
 
@@ -26,8 +27,20 @@ cd backend
 ./mvnw spring-boot:run        # Windows: mvnw.cmd spring-boot:run
 ```
 
-The `dev` profile is active by default and uses an in-memory H2 database (data resets on restart).
-H2 console: http://localhost:8080/h2-console (JDBC URL `jdbc:h2:mem:fitness`, user `sa`, no password).
+The `dev` profile is active by default and connects to `jdbc:postgresql://localhost:5432/fitness_tracker`
+as `postgres`/`postgres`. Create the `fitness_tracker` database first (e.g. in pgAdmin: right-click
+**Databases** → **Create** → **Database…**). Hibernate creates the tables on startup.
+
+**If your PostgreSQL password isn't `postgres`**, save it once as a Windows environment variable
+(don't edit `application-dev.yml`, since that would commit your password):
+
+```powershell
+setx DB_PASSWORD "your-postgres-password"
+```
+
+Then fully restart VS Code/your terminal so it picks up the variable. Use `DB_USERNAME` the same way if your user
+isn't `postgres`. On macOS/Linux, add `export DB_PASSWORD=...` to your shell profile instead.
+
 Health check: http://localhost:8080/actuator/health
 
 **Frontend**
@@ -43,9 +56,11 @@ Open http://localhost:5173. Vite proxies `/api/*` requests to the backend, so no
 ## Tests and checks
 
 ```bash
-cd backend && ./mvnw test
+cd backend && ./mvnw test      # uses in-memory H2 via the `test` profile; no PostgreSQL needed
 cd frontend && npm run lint && npm run build
 ```
+
+Annotate Spring Boot test classes with `@ActiveProfiles("test")` so they also use H2 when run from an IDE.
 
 ## Project structure
 
@@ -59,7 +74,7 @@ cd frontend && npm run lint && npm run build
 | `model`      | JPA entities                                                |
 | `dto`        | Request/response records (entities never leave the service) |
 | `exception`  | Custom exceptions plus a global handler (problem+json)      |
-| `config`     | CORS and other configuration                                |
+| `config`     | CORS, Spring Security and JWT configuration                 |
 
 Feature packages are empty for now; `exception` and `config` hold shared setup.
 
@@ -73,12 +88,46 @@ Feature packages are empty for now; `exception` and `config` hold shared setup.
 | `components/` | Shared UI (layout, nav, etc.)                        |
 | `router.tsx`  | Route definitions                                    |
 
+## Authentication
+
+Login uses JWT bearer tokens (Spring Security OAuth2 resource server, BCrypt-hashed passwords).
+Every endpoint except register, login and `/actuator/health` requires a token.
+
+| Method | Path                     | Auth | Success                     | Errors                         |
+|--------|--------------------------|------|-----------------------------|--------------------------------|
+| POST   | `/api/auth/register`     | no   | 201 `{token, expiresAt, user}` | 400 validation, 409 taken   |
+| POST   | `/api/auth/login`        | no   | 200 `{token, expiresAt, user}` | 400, 401 bad credentials    |
+| GET    | `/api/users/me`          | yes  | 200 user                    | 401                            |
+| PUT    | `/api/users/me`          | yes  | 200 user (`username`, `email`) | 400, 401, 409               |
+| PUT    | `/api/users/me/password` | yes  | 204 (`currentPassword`, `newPassword`) | 400, 401            |
+
+Logout is client-side: the frontend discards the token, and tokens expire after `JWT_EXPIRATION_MINUTES`.
+
+**Calling protected endpoints** (Postman, curl): log in, then send `Authorization: Bearer <token>`.
+
+**Ownership checks in feature services:** inject `CurrentUserService`.
+
+```java
+// Owner of a new record
+workout.setOwner(currentUserService.getCurrentUser());
+
+// Only the owner's records (404 for anyone else's)
+workoutRepository.findByIdAndOwnerId(id, currentUserService.getCurrentUserId())
+        .orElseThrow(() -> new ResourceNotFoundException("Workout", id));
+```
+
+Map the relationship from your entity with `@ManyToOne(optional = false) private User owner;`.
+Backend tests that call protected endpoints can use `.with(jwt().jwt(j -> j.subject("<userId>")))`
+from `spring-security-test`.
+
 ## Configuration
 
 | Variable                 | Where    | Default                 | Purpose                               |
 |--------------------------|----------|-------------------------|---------------------------------------|
-| `SPRING_PROFILES_ACTIVE` | backend  | `dev`                   | `dev` (H2) or `prod` (PostgreSQL)     |
-| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | backend (prod) | none | PostgreSQL connection          |
+| `SPRING_PROFILES_ACTIVE` | backend  | `dev`                   | `dev` (local PostgreSQL), `prod`, or `test` (H2) |
+| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | backend | dev: local defaults; prod: required | PostgreSQL connection |
 | `CORS_ALLOWED_ORIGINS`   | backend  | `http://localhost:5173` | Comma-separated allowed origins       |
 | `PORT`                   | backend  | `8080`                  | Server port                           |
+| `JWT_SECRET`             | backend  | dev/test: local default; prod: required | Token signing key, 32+ characters |
+| `JWT_EXPIRATION_MINUTES` | backend  | `60`                    | How long a login token stays valid    |
 | `VITE_API_BASE_URL`      | frontend | `/api`                  | API base URL for deployed builds      |
